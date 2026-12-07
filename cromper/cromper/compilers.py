@@ -906,14 +906,14 @@ MWCCPSP_3_0_1_219 = MWCCPSPCompiler(
 IDO41 = IDOCompiler(
     id="ido4.1",
     platform=N64,
-    cc='"${COMPILER_DIR}"/usr/bin/qemu-irix-4.0 -silent -L "${COMPILER_DIR}" "${COMPILER_DIR}/usr/bin/cc" -I "{COMPILER_DIR}"/usr/include -EL -c -Xcpluscomm ${COMPILER_FLAGS} -o "${OUTPUT}" "${INPUT}"'
+    cc='"${COMPILER_DIR}"/usr/bin/qemu-irix-4.0 -silent -L "${COMPILER_DIR}" "${COMPILER_DIR}/usr/bin/cc" -I "${COMPILER_DIR}"/usr/include -EL -c -Xcpluscomm ${COMPILER_FLAGS} -o "${OUTPUT}" "${INPUT}"'
     + '&& python3  "${COMPILER_DIR}"/usr/bin/ecoff_tool.py --convert-elf "$OUTPUT" -o "$OUTPUT"',
 )
 
 IDO52 = IDOCompiler(
     id="ido5.2",
     platform=N64,
-    cc='"${COMPILER_DIR}"/usr/bin/qemu-irix -L "${COMPILER_DIR}" "${COMPILER_DIR}/usr/lib/driver" -I "{COMPILER_DIR}"/usr/include -c -Xcpluscomm -G0 -non_shared -woff 649,838,712 -32 ${COMPILER_FLAGS} -o "${OUTPUT}" "${INPUT}"',
+    cc='"${COMPILER_DIR}"/usr/bin/qemu-irix -L "${COMPILER_DIR}" "${COMPILER_DIR}/usr/lib/driver" -I "${COMPILER_DIR}"/usr/include -c -Xcpluscomm -G0 -non_shared -woff 649,838,712 -32 ${COMPILER_FLAGS} -o "${OUTPUT}" "${INPUT}"',
 )
 
 IDO53 = IDOCompiler(
@@ -925,7 +925,7 @@ IDO53 = IDOCompiler(
 IDO53_CFRONT = IDOCompiler(
     id="ido5.3_cfront",
     platform=N64,
-    cc='PATH=""${COMPILER_DIR}"/usr/bin" "${COMPILER_DIR}"/usr/bin/qemu-irix -silent -L "${COMPILER_DIR}" "${COMPILER_DIR}/usr/lib/CC" -I "{COMPILER_DIR}"/usr/include -c -Xcpluscomm -G0 -non_shared -woff 649,838,712 -32 ${COMPILER_FLAGS} -o "${OUTPUT}" "${INPUT}"',
+    cc='PATH=""${COMPILER_DIR}"/usr/bin" "${COMPILER_DIR}"/usr/bin/qemu-irix -silent -L "${COMPILER_DIR}" "${COMPILER_DIR}/usr/lib/CC" -I "${COMPILER_DIR}"/usr/include -c -Xcpluscomm -G0 -non_shared -woff 649,838,712 -32 ${COMPILER_FLAGS} -o "${OUTPUT}" "${INPUT}"',
     language=flags.Language.OLD_CXX,
 )
 
@@ -1086,25 +1086,23 @@ GCC281SNEWCXX = GCCCompiler(
     '&& python3 "${COMPILER_DIR}"/modern-asn64.py mips-linux-gnu-as "$OUTPUT".s -G0 -EB -mtune=vr4300 -march=vr4300 -mabi=32 -O1 --no-construct-floats -o "$OUTPUT"',
 )
 
-# Python alternative to the printf/xargs approach for quoted flags
-PYTHON_SHLEX = """[[ -n "${COMPILER_FLAGS}" ]] && mapfile -t FLAGS < <(python3 -c "import shlex,sys; print(*shlex.split(sys.argv[1]), sep='\\n')" "${COMPILER_FLAGS}"); """
+# lastpipe keeps the array populated by mapfile in the current Bash process.
+EGCS_CC = (
+    """shopt -s lastpipe; python3 -c 'import shlex, sys; sys.stdout.write("".join(flag + "\\0" for flag in shlex.split(sys.argv[1])))' """
+    '"${COMPILER_FLAGS}" | mapfile -d "" -t FLAGS; '
+    'COMPILER_PATH="${COMPILER_DIR}" "${COMPILER_DIR}/%s" -c -G 0 -fno-PIC -mgp32 -mfp32 -mcpu=4300 -nostdinc "${FLAGS[@]}" "${INPUT}" -o "${OUTPUT}"'
+)
 
 EGCS1124 = GCCCompiler(
     id="egcs_1.1.2-4",
     platform=N64,
-    cc=(
-        PYTHON_SHLEX
-        + 'COMPILER_PATH="${COMPILER_DIR}" "${COMPILER_DIR}/mips-linux-gcc" -c -G 0 -fno-PIC -mgp32 -mfp32 -mcpu=4300 -nostdinc "${FLAGS[@]}" "${INPUT}" -o "${OUTPUT}"'
-    ),
+    cc=EGCS_CC % "mips-linux-gcc",
 )
 
 EGCS1124C = GCCCompiler(
     id="egcs_1.1.2-4c",
     platform=N64,
-    cc=(
-        PYTHON_SHLEX
-        + 'COMPILER_PATH="${COMPILER_DIR}" "${COMPILER_DIR}/gcc" -c -G 0 -fno-PIC -mgp32 -mfp32 -mcpu=4300 -nostdinc "${FLAGS[@]}" "${INPUT}" -o "${OUTPUT}"'
-    ),
+    cc=EGCS_CC % "gcc",
 )
 
 GCC440MIPS64ELF = GCCCompiler(
